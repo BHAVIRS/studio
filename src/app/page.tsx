@@ -8,6 +8,7 @@ import { assessPaymentRiskAction } from "@/app/actions";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+type PaymentFormData = Omit<PaymentRiskInput, 'isNewPayee' | 'deviceChange' | 'transactionHour'>;
 
 export default function Home() {
   const [step, setStep] = useState<"form" | "loading" | "assessment">("form");
@@ -15,7 +16,7 @@ export default function Home() {
   const [formData, setFormData] = useState<PaymentRiskInput | null>(null);
   const { toast } = useToast();
 
-  const handleFormSubmit = async (data: Omit<PaymentRiskInput, 'isNewPayee' | 'deviceChange' | 'transactionHour'>) => {
+  const handleFormSubmit = async (data: PaymentFormData) => {
     setStep("loading");
     
     // In a real app, you would determine these values based on user history and device data.
