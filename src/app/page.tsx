@@ -22,6 +22,7 @@ export default function Home() {
     // For this prototype, we'll use default values.
     const augmentedData: PaymentRiskInput = {
       ...data,
+      amount: Number(data.amount), // Ensure amount is a number
       transactionHour: new Date().getHours(),
       isNewPayee: true, // Defaulting to true as we don't have payment history
       deviceChange: false, // Defaulting to false as we don't have device history
