@@ -51,7 +51,7 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   const handleUpiAppSelect = (appName: string) => {
     setIsUpiDialogOpen(false);
     
-    const amount = formData.amount;
+    const amount = formData.amount.toString();
     const payeeIdentifier = formData.payeeIdentifier;
     const transactionNote = 'Payment via GoSafe App';
 
@@ -60,9 +60,10 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
     if (formData.paymentMethod === 'UPI ID') {
       upiUrl = `upi://pay?pa=${encodeURIComponent(payeeIdentifier)}&pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
     } else if (formData.paymentMethod === 'Mobile Number') {
-      // For mobile numbers, some apps use the 'pn' field for the number.
-      // We will also pass a generic merchant code as some apps require it.
-      upiUrl = `upi://pay?pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}&mc=0000`;
+      // Create a VPA from the mobile number. This is a common fallback.
+      const payeeVpa = `${payeeIdentifier}@upi`;
+      // When using mobile number, construct the PA but omit the PN to avoid conflicts in some apps.
+      upiUrl = `upi://pay?pa=${encodeURIComponent(payeeVpa)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
     }
 
 
