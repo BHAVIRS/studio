@@ -1,20 +1,20 @@
 "use client";
 
-interface RiskScoreGaugeProps {
+interface TrustScoreGaugeProps {
   score: number;
 }
 
-export default function RiskScoreGauge({ score }: RiskScoreGaugeProps) {
+export default function TrustScoreGauge({ score }: TrustScoreGaugeProps) {
   
   const getIndicatorColorClass = () => {
-    if (score > 75) return "stroke-destructive";
-    if (score > 40) return "stroke-primary";
+    if (score < 25) return "stroke-destructive";
+    if (score < 60) return "stroke-primary";
     return "stroke-accent";
   };
 
   const getTextColorClass = () => {
-    if (score > 75) return "text-destructive";
-    if (score > 40) return "text-primary";
+    if (score < 25) return "text-destructive";
+    if (score < 60) return "text-primary";
     return "text-accent";
   };
 
@@ -49,7 +49,7 @@ export default function RiskScoreGauge({ score }: RiskScoreGaugeProps) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={`text-5xl font-bold font-headline ${getTextColorClass()}`}>{score}</span>
-        <span className="text-sm font-medium text-muted-foreground">Risk Score</span>
+        <span className="text-sm font-medium text-muted-foreground">Trust Score</span>
       </div>
     </div>
   );

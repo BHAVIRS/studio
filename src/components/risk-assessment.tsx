@@ -8,27 +8,31 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Info, Loader2, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
-import RiskScoreGauge from './risk-score-gauge';
+import TrustScoreGauge from './trust-score-gauge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ToastAction } from './ui/toast';
 
-interface RiskAssessmentProps {
+interface TrustAssessmentProps {
   data: PaymentRiskOutput;
   formData: PaymentRiskInput;
   onBack: () => void;
 }
 
-export default function RiskAssessment({ data, formData, onBack }: RiskAssessmentProps) {
+export default function TrustAssessment({ data, formData, onBack }: TrustAssessmentProps) {
   const { toast } = useToast();
   const [explanation, setExplanation] = useState<string>('');
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false);
   
+  // The schema still uses riskScore, but we treat it as trustScore.
+  const trustScore = data.riskScore;
+
   const handleGetExplanation = async () => {
     if (explanation) return; // Don't fetch if already loaded
     setIsLoadingExplanation(true);
     const paymentDetails = `Paying ${formData.amount} to ${formData.payeeIdentifier} via ${formData.paymentMethod}`;
     try {
-      const result = await getRiskExplanationAction(data.riskScore, paymentDetails);
+      // The action expects a risk score, so we pass it. The prompt can be adjusted later.
+      const result = await getRiskExplanationAction(trustScore, paymentDetails);
       setExplanation(result.explanation);
     } catch (error) {
         toast({
@@ -49,27 +53,27 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
     });
   };
   
-  const RiskIndicator = () => {
-    if (data.riskScore > 75) {
+  const TrustIndicator = () => {
+    if (trustScore < 25) {
         return (
             <div className="flex items-center gap-2 font-semibold text-destructive">
                 <ShieldAlert className="h-5 w-5" />
-                <span>High Risk Detected</span>
+                <span>Low Trust</span>
             </div>
         );
     }
-    if (data.riskScore > 40) {
+    if (trustScore < 60) {
         return (
             <div className="flex items-center gap-2 font-semibold text-primary">
                 <ShieldCheck className="h-5 w-5" />
-                <span>Moderate Risk</span>
+                <span>Moderate Trust</span>
             </div>
         );
     }
     return (
         <div className="flex items-center gap-2 font-semibold text-accent">
             <ThumbsUp className="h-5 w-5" />
-            <span>Low Risk</span>
+            <span>High Trust</span>
         </div>
     );
   }
@@ -79,8 +83,8 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
       <CardHeader>
         <div className="flex items-start justify-between">
             <div>
-                <CardTitle className="font-headline text-2xl">Risk Assessment</CardTitle>
-                <CardDescription>Review the transaction risk before proceeding.</CardDescription>
+                <CardTitle className="font-headline text-2xl">Trust Assessment</CardTitle>
+                <CardDescription>Review the transaction's trust level before proceeding.</CardDescription>
             </div>
              <Button variant="ghost" size="icon" onClick={onBack} className="h-8 w-8 shrink-0">
                 <ArrowLeft className="h-5 w-5" />
@@ -90,9 +94,9 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex flex-col items-center gap-4">
-          <RiskScoreGauge score={data.riskScore} />
+          <TrustScoreGauge score={trustScore} />
           <div className="text-center">
-            <RiskIndicator />
+            <TrustIndicator />
           </div>
         </div>
 
@@ -102,11 +106,11 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
         </div>
         
         <div className="space-y-3">
-            <h3 className="font-semibold text-foreground">Risk Factors</h3>
+            <h3 className="font-semibold text-foreground">Contributing Factors</h3>
              <div className="flex flex-wrap gap-2">
                 {data.riskFactors.length > 0 ? data.riskFactors.map((factor, index) => (
                     <Badge key={index} variant="secondary">{factor}</Badge>
-                )) : <p className="text-sm text-muted-foreground">No specific risk factors identified.</p>}
+                )) : <p className="text-sm text-muted-foreground">No specific factors identified.</p>}
             </div>
         </div>
         
@@ -127,7 +131,7 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
 
       </CardContent>
       <CardFooter>
-        <Button onClick={handlePayNow} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={data.riskScore > 75}>
+        <Button onClick={handlePayNow} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={trustScore < 25}>
             Pay ₹{formData.amount} Now
         </Button>
       </CardFooter>

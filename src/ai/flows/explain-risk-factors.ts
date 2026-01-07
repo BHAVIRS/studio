@@ -1,9 +1,9 @@
 'use server';
 
 /**
- * @fileOverview Explains the risk factors contributing to a risk score.
+ * @fileOverview Explains the factors contributing to a trust score.
  *
- * - explainRiskFactors - A function that takes a risk score and payment details and returns an explanation of the risk factors.
+ * - explainRiskFactors - A function that takes a trust score and payment details and returns an explanation of the contributing factors.
  */
 
 import {ai} from '@/ai/genkit';
@@ -17,14 +17,14 @@ export async function explainRiskFactors(
 }
 
 const prompt = ai.definePrompt({
-  name: 'explainRiskFactorsPrompt',
+  name: 'explainTrustFactorsPrompt',
   input: {schema: ExplainRiskFactorsInputSchema},
   output: {schema: ExplainRiskFactorsOutputSchema},
-  prompt: `You are an expert in fraud detection and risk assessment.
+  prompt: `You are an expert in fraud detection and trust assessment.
 
-You will receive a risk score and details about a payment. Your task is to explain the factors that might be contributing to the risk score, so the user can better assess the potential risks.
+You will receive a trust score (where 100 is maximum trust) and details about a payment. Your task is to explain the factors that are contributing to this trust score, helping the user understand why the transaction is considered safe or unsafe.
 
-Risk Score: {{riskScore}}
+Trust Score: {{riskScore}}
 Payment Details: {{paymentDetails}}
 
 Explanation:`,

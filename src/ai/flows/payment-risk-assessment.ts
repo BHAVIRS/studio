@@ -1,9 +1,9 @@
 'use server';
 
 /**
- * @fileOverview Calculates the risk score associated with a payment transaction.
+ * @fileOverview Calculates the trust score associated with a payment transaction.
  *
- * - assessPaymentRisk - A function that calculates payment risk.
+ * - assessPaymentRisk - A function that calculates payment trust.
  */
 
 import {ai} from '@/ai/genkit';
@@ -17,12 +17,12 @@ export async function assessPaymentRisk(input: PaymentRiskInput): Promise<Paymen
 }
 
 const paymentRiskPrompt = ai.definePrompt({
-  name: 'paymentRiskPrompt',
+  name: 'paymentTrustPrompt',
   input: {schema: PaymentRiskInputSchema},
   output: {schema: PaymentRiskOutputSchema},
-  prompt: `You are a payment risk assessment expert. Given the details of a payment transaction, you will assess the risk associated with it and provide a risk score, contributing factors, and a recommendation to the user.
+  prompt: `You are a payment trust assessment expert. Given the details of a payment transaction, you will assess the trust associated with it and provide a trust score, contributing factors, and a recommendation to the user.
 
-Analyze the provided transaction details and learn from the examples of legit and fraud transactions to determine a risk score from 0 (low risk) to 100 (high risk).
+Analyze the provided transaction details and learn from the examples of legit and fraud transactions to determine a trust score from 0 (low trust) to 100 (high trust). A high score means the transaction is safe.
 
 Here are some examples of transactions:
 ${transactionExamples.map(t => `- ${JSON.stringify(t)}`).join('\n')}
@@ -37,9 +37,9 @@ ${transactionExamples.map(t => `- ${JSON.stringify(t)}`).join('\n')}
 - Hour of Transaction: {{{transactionHour}}}
 - Device Change: {{{deviceChange}}}
 
-Consider all factors from the examples to determine the risk. High amounts, unusual hours, new payees, or device changes can increase risk.
+Consider all factors from the examples to determine the trust score. High amounts, unusual hours, new payees, or device changes can lower the trust score.
 
-Format your response as a JSON object with riskScore, riskFactors, and recommendation.`,
+Format your response as a JSON object with riskScore (representing the trust score), riskFactors (the contributing factors), and recommendation.`,
 });
 
 const assessPaymentRiskFlow = ai.defineFlow(
