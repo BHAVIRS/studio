@@ -58,6 +58,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   const stopCamera = useCallback(() => {
     if (requestRef.current) {
       cancelAnimationFrame(requestRef.current);
+      requestRef.current = undefined;
     }
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
@@ -71,8 +72,8 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     setActiveTab(newTab);
     form.setValue('paymentMethod', newTab);
     
-    // Clear identifier only if we are not coming from a successful QR scan
-    if (newTab !== 'UPI ID' || form.getValues('paymentMethod') !== 'QR Code') {
+    // Clear identifier unless we just scanned a QR code
+    if (form.getValues('paymentMethod') !== 'QR Code') {
         form.setValue('payeeIdentifier', '');
     }
     form.clearErrors('payeeIdentifier');
@@ -83,30 +84,12 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   };
   
   useEffect(() => {
-    if (activeTab === 'QR Code') {
-      const getCameraPermission = async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-          setHasCameraPermission(true);
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-          }
-        } catch (error) {
-          console.error('Error accessing camera:', error);
-          setHasCameraPermission(false);
-          toast({
-            variant: 'destructive',
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions in your browser settings.',
-          });
-        }
-      };
-      getCameraPermission();
-    } else {
+    return () => {
+      // Ensure camera is stopped when component unmounts
       stopCamera();
-    }
-  }, [activeTab, toast, stopCamera]);
-  
+    };
+  }, [stopCamera]);
+
   const scanQrCode = useCallback(() => {
     if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
       const video = videoRef.current;
@@ -120,13 +103,13 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
         const code = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: 'dontInvert',
         });
-        if (code) {
+        if (code && code.data) {
            try {
               const url = new URL(code.data);
               if (url.protocol === "upi:") {
                   const payeeId = url.searchParams.get('pa');
                   if(payeeId) {
-                      form.setValue('payeeIdentifier', payeeId);
+                      form.setValue('payeeIdentifier', payeeId, { shouldValidate: true });
                       toast({
                           title: 'QR Code Scanned!',
                           description: `Payee: ${payeeId}`,
@@ -134,19 +117,18 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
                       stopCamera();
                       setActiveTab('UPI ID');
                       form.setValue('paymentMethod', 'UPI ID');
-                      // We've found a code, no need to keep scanning
-                      return; 
+                      return; // Stop scanning
                   } else {
                       throw new Error('No payee address found in QR code.');
                   }
               } else {
                   throw new Error('Not a valid UPI QR code.');
               }
-           } catch (e) {
+           } catch (e: any) {
                console.error("QR Scan Error:", e);
                toast({
                   title: 'Invalid QR Code',
-                  description: 'Could not extract a valid UPI ID. Please try again.',
+                  description: e.message || 'Could not extract a valid UPI ID. Please try again.',
                   variant: 'destructive'
                });
            }
@@ -156,17 +138,43 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     requestRef.current = requestAnimationFrame(scanQrCode);
   }, [form, stopCamera, toast]);
 
-  useEffect(() => {
-    if (activeTab === 'QR Code' && hasCameraPermission) {
-      requestRef.current = requestAnimationFrame(scanQrCode);
-    }
-    return () => {
-      if (requestRef.current) {
-        cancelAnimationFrame(requestRef.current);
-      }
-    };
-  }, [activeTab, hasCameraPermission, scanQrCode]);
 
+  useEffect(() => {
+    if (activeTab === 'QR Code') {
+        const getCameraPermission = async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            setHasCameraPermission(true);
+            if (videoRef.current) {
+              videoRef.current.srcObject = stream;
+              videoRef.current.onloadedmetadata = () => {
+                if (requestRef.current) {
+                    cancelAnimationFrame(requestRef.current);
+                }
+                requestRef.current = requestAnimationFrame(scanQrCode);
+              }
+            }
+          } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            toast({
+              variant: 'destructive',
+              title: 'Camera Access Denied',
+              description: 'Please enable camera permissions in your browser settings.',
+            });
+          }
+        };
+        getCameraPermission();
+      } else {
+        stopCamera();
+      }
+  
+      return () => {
+          if (requestRef.current) {
+              cancelAnimationFrame(requestRef.current);
+          }
+      }
+  }, [activeTab, toast, stopCamera, scanQrCode]);
 
   const placeholderText = {
       "UPI ID": "e.g., username@bank",
@@ -203,7 +211,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
               <TabsContent value="Mobile Number" className="mt-4" />
 
               <TabsContent value="QR Code" className="mt-6 text-center space-y-4 text-muted-foreground">
-                <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
+                <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden flex items-center justify-center">
                   <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                   <canvas ref={canvasRef} className="hidden" />
                   {hasCameraPermission === false && (
@@ -214,9 +222,9 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
                     </div>
                   )}
                    {hasCameraPermission === true && (
-                     <div className="absolute inset-0 border-4 border-white/50 border-dashed rounded-lg" style={{
-                       maskImage: 'radial-gradient(circle at center, transparent 60%, black 61%)'
-                     }}></div>
+                     <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-3/4 h-3/4 border-4 border-white/50 border-dashed rounded-lg"></div>
+                     </div>
                    )}
                 </div>
                 {hasCameraPermission === null && (
@@ -307,3 +315,5 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     </Card>
   );
 }
+
+    
