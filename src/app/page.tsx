@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { PaymentRiskOutput, PaymentRiskInput } from "@/ai/flows/schemas";
 import PaymentForm from "@/components/payment-form";
 import RiskAssessment from "@/components/risk-assessment";
-import { assessPaymentRiskAction } from "@/app/actions";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
@@ -28,39 +27,40 @@ export default function Home() {
   const handleFormSubmit = async (data: PaymentFormData) => {
     setStep("loading");
     
-    // In a real app, you would determine these values based on user history and device data.
-    // For this prototype, we'll use default values.
     const augmentedData: PaymentRiskInput = {
       ...data,
-      amount: Number(data.amount), // Ensure amount is a number
+      amount: Number(data.amount),
+      payeeIdentifier: data.payeeIdentifier,
       transactionHour: new Date().getHours(),
-      isNewPayee: true, // Defaulting to true as we don't have payment history
-      deviceChange: false, // Defaulting to false as we don't have device history
+      isNewPayee: true, 
+      deviceChange: false,
     };
-    setFormData(augmentedData);
     
-    try {
-      const result = await assessPaymentRiskAction(augmentedData);
-      if (result) {
-        setRiskData(result);
-        setStep("assessment");
-      } else {
-        toast({
-            title: "Error",
-            description: "Could not assess risk. Please try again.",
-            variant: "destructive"
-        })
-        setStep("form");
+    setFormData(augmentedData);
+
+    // Simulate API call and generate random score
+    setTimeout(() => {
+      const randomScore = Math.floor(Math.random() * 101);
+      
+      let recommendation = "Looks good. You can proceed with the payment.";
+      let riskFactors = ["Low transaction amount"];
+      if (randomScore > 75) {
+        recommendation = "This transaction is highly suspicious. We strongly recommend you do not proceed.";
+        riskFactors = ["High transaction amount", "Unusual time of day", "New payee"];
+      } else if (randomScore > 40) {
+        recommendation = "This transaction has some unusual signs. Please double-check the details before proceeding.";
+        riskFactors = ["High transaction amount", "New payee"];
       }
-    } catch (error) {
-      console.error("Failed to assess risk:", error);
-      toast({
-            title: "Error",
-            description: "Could not assess risk. Please try again.",
-            variant: "destructive"
-        })
-      setStep("form");
-    }
+
+      const simulatedResult: PaymentRiskOutput = {
+        riskScore: randomScore,
+        riskFactors: riskFactors,
+        recommendation: recommendation,
+      };
+
+      setRiskData(simulatedResult);
+      setStep("assessment");
+    }, 1500);
   };
 
   const handleBack = () => {
