@@ -7,8 +7,17 @@ import RiskAssessment from "@/components/risk-assessment";
 import { assessPaymentRiskAction } from "@/app/actions";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+import { PaymentRiskInputSchema } from "@/ai/flows/schemas";
 
-type PaymentFormData = Omit<PaymentRiskInput, 'isNewPayee' | 'deviceChange' | 'transactionHour'>;
+const FormSchema = PaymentRiskInputSchema.omit({
+  transactionHour: true,
+  isNewPayee: true,
+  deviceChange: true,
+});
+
+type PaymentFormData = z.infer<typeof FormSchema>;
+
 
 export default function Home() {
   const [step, setStep] = useState<"form" | "loading" | "assessment">("form");
