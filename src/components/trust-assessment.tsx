@@ -51,11 +51,23 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
 
   const handleUpiAppSelect = (appName: string) => {
     setIsUpiDialogOpen(false);
+    
+    // Construct the UPI deep link
+    const payeeId = formData.payeeIdentifier;
+    const amount = formData.amount;
+    // For simplicity, we'll use the payeeId as the name. In a real app, you might fetch this.
+    const payeeName = formData.payeeIdentifier; 
+    const transactionNote = 'Payment via GoSafe App';
+    
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(payeeId)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
+
     toast({
       title: `Redirecting to ${appName}...`,
-      description: `Completing payment of ₹${formData.amount}.`,
-      action: <ToastAction altText="OK">OK</ToastAction>,
+      description: "You will be redirected to complete your payment.",
     });
+
+    // Redirect to the UPI app
+    window.location.href = upiUrl;
   }
   
   const TrustIndicator = () => {
