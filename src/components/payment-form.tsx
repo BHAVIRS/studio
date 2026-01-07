@@ -42,6 +42,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const requestRef = useRef<number>();
   const { toast } = useToast();
 
   const form = useForm<PaymentFormValues>({
@@ -55,6 +56,9 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   });
 
   const stopCamera = useCallback(() => {
+    if (requestRef.current) {
+      cancelAnimationFrame(requestRef.current);
+    }
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach(track => track.stop());
@@ -66,7 +70,11 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     const newTab = value as 'UPI ID' | 'Mobile Number' | 'QR Code';
     setActiveTab(newTab);
     form.setValue('paymentMethod', newTab);
-    form.setValue('payeeIdentifier', '');
+    
+    // Clear identifier only if we are not coming from a successful QR scan
+    if (newTab !== 'UPI ID' || form.getValues('paymentMethod') !== 'QR Code') {
+        form.setValue('payeeIdentifier', '');
+    }
     form.clearErrors('payeeIdentifier');
 
     if (newTab !== 'QR Code') {
@@ -95,78 +103,75 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
       };
       getCameraPermission();
     } else {
-        stopCamera();
-    }
-
-    // Cleanup function to stop camera when component unmounts or tab changes
-    return () => {
       stopCamera();
-    };
+    }
   }, [activeTab, toast, stopCamera]);
   
-  useEffect(() => {
-    let animationFrameId: number;
-    const tick = () => {
-      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
-        const video = videoRef.current;
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          canvas.height = video.videoHeight;
-          canvas.width = video.videoWidth;
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert',
-          });
-          if (code) {
-             try {
-                const url = new URL(code.data);
-                if (url.protocol === "upi:") {
-                    const payeeId = url.searchParams.get('pa');
-                    if(payeeId) {
-                        form.setValue('payeeIdentifier', payeeId);
-                        toast({
-                            title: 'QR Code Scanned!',
-                            description: `Payee: ${payeeId}`,
-                        });
-                        stopCamera();
-                        setActiveTab('UPI ID'); 
-                        form.setValue('paymentMethod', 'UPI ID');
-                    } else {
-                        throw new Error('No payee address found in QR code.');
-                    }
-                } else {
-                    throw new Error('Not a valid UPI QR code.');
-                }
-             } catch (e) {
-                 console.error("QR Scan Error:", e);
-                 toast({
-                    title: 'Invalid QR Code',
-                    description: 'Could not extract a valid UPI ID. Please try again.',
-                    variant: 'destructive'
-                 });
-             }
-          }
+  const scanQrCode = useCallback(() => {
+    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        canvas.height = video.videoHeight;
+        canvas.width = video.videoWidth;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'dontInvert',
+        });
+        if (code) {
+           try {
+              const url = new URL(code.data);
+              if (url.protocol === "upi:") {
+                  const payeeId = url.searchParams.get('pa');
+                  if(payeeId) {
+                      form.setValue('payeeIdentifier', payeeId);
+                      toast({
+                          title: 'QR Code Scanned!',
+                          description: `Payee: ${payeeId}`,
+                      });
+                      stopCamera();
+                      setActiveTab('UPI ID');
+                      form.setValue('paymentMethod', 'UPI ID');
+                      // We've found a code, no need to keep scanning
+                      return; 
+                  } else {
+                      throw new Error('No payee address found in QR code.');
+                  }
+              } else {
+                  throw new Error('Not a valid UPI QR code.');
+              }
+           } catch (e) {
+               console.error("QR Scan Error:", e);
+               toast({
+                  title: 'Invalid QR Code',
+                  description: 'Could not extract a valid UPI ID. Please try again.',
+                  variant: 'destructive'
+               });
+           }
         }
       }
-      animationFrameId = requestAnimationFrame(tick);
-    };
-
-    if (activeTab === 'QR Code' && hasCameraPermission) {
-      animationFrameId = requestAnimationFrame(tick);
     }
+    requestRef.current = requestAnimationFrame(scanQrCode);
+  }, [form, stopCamera, toast]);
 
+  useEffect(() => {
+    if (activeTab === 'QR Code' && hasCameraPermission) {
+      requestRef.current = requestAnimationFrame(scanQrCode);
+    }
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (requestRef.current) {
+        cancelAnimationFrame(requestRef.current);
+      }
     };
-  }, [activeTab, hasCameraPermission, form, toast, stopCamera]);
+  }, [activeTab, hasCameraPermission, scanQrCode]);
 
 
   const placeholderText = {
       "UPI ID": "e.g., username@bank",
       "Mobile Number": "e.g., 9876543210",
-      "QR Code": ""
+      "QR Code": "Scan a QR code"
   }
   
   const labelText = {
