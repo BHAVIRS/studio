@@ -11,6 +11,7 @@ import { ArrowLeft, Info, Loader2, ShieldAlert, ShieldCheck, ThumbsUp } from "lu
 import TrustScoreGauge from './trust-score-gauge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ToastAction } from './ui/toast';
+import UpiAppSelectionDialog from './upi-app-selection-dialog';
 
 interface TrustAssessmentProps {
   data: PaymentRiskOutput;
@@ -22,8 +23,8 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   const { toast } = useToast();
   const [explanation, setExplanation] = useState<string>('');
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false);
+  const [isUpiDialogOpen, setIsUpiDialogOpen] = useState(false);
   
-  // The schema still uses riskScore, but we treat it as trustScore.
   const trustScore = data.riskScore;
 
   const handleGetExplanation = async () => {
@@ -31,7 +32,6 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
     setIsLoadingExplanation(true);
     const paymentDetails = `Paying ${formData.amount} to ${formData.payeeIdentifier} via ${formData.paymentMethod}`;
     try {
-      // The action expects a risk score, so we pass it. The prompt can be adjusted later.
       const result = await getRiskExplanationAction(trustScore, paymentDetails);
       setExplanation(result.explanation);
     } catch (error) {
@@ -46,12 +46,17 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   };
 
   const handlePayNow = () => {
+    setIsUpiDialogOpen(true);
+  };
+
+  const handleUpiAppSelect = (appName: string) => {
+    setIsUpiDialogOpen(false);
     toast({
-      title: "Redirecting to UPI app...",
+      title: `Redirecting to ${appName}...`,
       description: `Completing payment of ₹${formData.amount}.`,
       action: <ToastAction altText="OK">OK</ToastAction>,
     });
-  };
+  }
   
   const TrustIndicator = () => {
     if (trustScore < 25) {
@@ -79,6 +84,7 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   }
 
   return (
+    <>
     <Card className="w-full shadow-lg">
       <CardHeader>
         <div className="flex items-start justify-between">
@@ -136,5 +142,13 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
         </Button>
       </CardFooter>
     </Card>
+    <UpiAppSelectionDialog
+      isOpen={isUpiDialogOpen}
+      onOpenChange={setIsUpiDialogOpen}
+      onAppSelect={handleUpiAppSelect}
+      amount={formData.amount}
+      payeeName={formData.payeeIdentifier}
+    />
+   </>
   );
 }
