@@ -67,29 +67,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     }
   }, []);
 
-  const handleTabChange = (value: string) => {
-    const newTab = value as 'UPI ID' | 'Mobile Number' | 'QR Code';
-    setActiveTab(newTab);
-    form.setValue('paymentMethod', newTab);
-    
-    // Clear identifier unless we just scanned a QR code
-    if (form.getValues('paymentMethod') !== 'QR Code') {
-        form.setValue('payeeIdentifier', '');
-    }
-    form.clearErrors('payeeIdentifier');
-
-    if (newTab !== 'QR Code') {
-      stopCamera();
-    }
-  };
   
-  useEffect(() => {
-    return () => {
-      // Ensure camera is stopped when component unmounts
-      stopCamera();
-    };
-  }, [stopCamera]);
-
   const scanQrCode = useCallback(() => {
     if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
       const video = videoRef.current;
@@ -115,8 +93,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
                           description: `Payee: ${payeeId}`,
                       });
                       stopCamera();
-                      setActiveTab('UPI ID');
-                      form.setValue('paymentMethod', 'UPI ID');
+                      handleTabChange('UPI ID'); // Switch tab after successful scan
                       return; // Stop scanning
                   } else {
                       throw new Error('No payee address found in QR code.');
@@ -139,6 +116,23 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   }, [form, stopCamera, toast]);
 
 
+  const handleTabChange = (value: string) => {
+    const newTab = value as 'UPI ID' | 'Mobile Number' | 'QR Code';
+    setActiveTab(newTab);
+    form.setValue('paymentMethod', newTab);
+    
+    if (newTab !== 'QR Code') {
+        stopCamera();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      // Ensure camera is stopped when component unmounts
+      stopCamera();
+    };
+  }, [stopCamera]);
+
   useEffect(() => {
     if (activeTab === 'QR Code') {
         const getCameraPermission = async () => {
@@ -147,6 +141,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
             setHasCameraPermission(true);
             if (videoRef.current) {
               videoRef.current.srcObject = stream;
+              // Wait for the video to be ready before scanning
               videoRef.current.onloadedmetadata = () => {
                 if (requestRef.current) {
                     cancelAnimationFrame(requestRef.current);
@@ -305,7 +300,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
               )}
             />
 
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={activeTab === 'QR Code' || !form.formState.isValid}>
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={form.formState.isSubmitting || (activeTab === 'QR Code' && !form.getValues('payeeIdentifier'))}>
               Proceed
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
