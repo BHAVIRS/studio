@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -219,7 +220,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
                         Requesting camera access...
                     </div>
                 )}
-                 {hasCameraÃ‚Â Permission === false && (
+                 {hasCameraPermission === false && (
                     <Alert variant="destructive">
                         <AlertTitle>Camera Access Required</AlertTitle>
                         <AlertDescription>
