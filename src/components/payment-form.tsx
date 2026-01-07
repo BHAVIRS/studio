@@ -198,7 +198,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
             <ShieldCheck className="h-8 w-8 text-primary"/>
             <CardTitle className="font-headline text-3xl">GoSafe</CardTitle>
         </div>
-        <CardDescription>Pay with confidence. AI-powered security.</CardDescription>
+        <CardDescription>A safer layer before UPI</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
