@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import jsQR from 'jsqr';
-import { AtSign, QrCode, Smartphone, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart, Video, VideoOff } from 'lucide-react';
+import { AtSign, QrCode, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart, Video, VideoOff } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -37,7 +37,7 @@ interface PaymentFormProps {
 }
 
 export default function PaymentForm({ onSubmit }: PaymentFormProps) {
-  const [activeTab, setActiveTab] = useState<'UPI ID' | 'Mobile Number' | 'QR Code'>('UPI ID');
+  const [activeTab, setActiveTab] = useState<'UPI ID' | 'QR Code'>('UPI ID');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -125,7 +125,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
 
 
   const handleTabChange = (value: string) => {
-    const newTab = value as 'UPI ID' | 'Mobile Number' | 'QR Code';
+    const newTab = value as 'UPI ID' | 'QR Code';
     setActiveTab(newTab);
     form.setValue('paymentMethod', newTab);
     
@@ -181,13 +181,11 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
 
   const placeholderText = {
       "UPI ID": "e.g., username@bank",
-      "Mobile Number": "e.g., 9876543210",
       "QR Code": "Scan a QR code"
   }
   
   const labelText = {
       "UPI ID": "Payee UPI ID",
-      "Mobile Number": "Payee Mobile Number",
       "QR Code": ""
   }
 
@@ -204,14 +202,12 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="UPI ID"><AtSign className="h-4 w-4 mr-2"/>UPI ID</TabsTrigger>
-                <TabsTrigger value="Mobile Number"><Smartphone className="h-4 w-4 mr-2"/>Mobile</TabsTrigger>
                 <TabsTrigger value="QR Code"><QrCode className="h-4 w-4 mr-2"/>QR</TabsTrigger>
               </TabsList>
               
               <TabsContent value="UPI ID" className="mt-4" />
-              <TabsContent value="Mobile Number" className="mt-4" />
 
               <TabsContent value="QR Code" className="mt-6 text-center space-y-4 text-muted-foreground">
                 <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden flex items-center justify-center">

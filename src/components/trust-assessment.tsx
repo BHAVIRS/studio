@@ -55,16 +55,7 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
     const payeeIdentifier = formData.payeeIdentifier;
     const transactionNote = 'Payment via GoSafe App';
 
-    let upiUrl = '';
-
-    if (formData.paymentMethod === 'UPI ID') {
-      upiUrl = `upi://pay?pa=${encodeURIComponent(payeeIdentifier)}&pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
-    } else if (formData.paymentMethod === 'Mobile Number') {
-      // For mobile number, use `pn` to pass the number and leave `pa` empty.
-      // Many apps will resolve the mobile number this way.
-      upiUrl = `upi://pay?pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
-    }
-
+    let upiUrl = `upi://pay?pa=${encodeURIComponent(payeeIdentifier)}&pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
 
     toast({
       title: `Redirecting to ${appName}...`,
