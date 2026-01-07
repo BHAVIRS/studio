@@ -10,7 +10,6 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Info, Loader2, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
 import TrustScoreGauge from './trust-score-gauge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { ToastAction } from './ui/toast';
 import UpiAppSelectionDialog from './upi-app-selection-dialog';
 
 interface TrustAssessmentProps {
@@ -52,14 +51,19 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   const handleUpiAppSelect = (appName: string) => {
     setIsUpiDialogOpen(false);
     
-    // Construct the UPI deep link
-    const payeeId = formData.payeeIdentifier;
+    let payeeVpa = formData.payeeIdentifier;
+    if (formData.paymentMethod === 'Mobile Number') {
+      // For mobile numbers, create a common VPA format.
+      // Note: This assumes a generic '@upi' handler, which works for many but not all cases.
+      // A more robust solution might involve a service to look up the correct VPA.
+      payeeVpa = `${formData.payeeIdentifier}@upi`;
+    }
+
     const amount = formData.amount;
-    // For simplicity, we'll use the payeeId as the name. In a real app, you might fetch this.
     const payeeName = formData.payeeIdentifier; 
     const transactionNote = 'Payment via GoSafe App';
     
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(payeeId)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(payeeVpa)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
 
     toast({
       title: `Redirecting to ${appName}...`,
