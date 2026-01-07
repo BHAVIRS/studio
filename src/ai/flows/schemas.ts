@@ -6,7 +6,7 @@ export const PaymentRiskInputSchema = z.object({
   merchantCategory: z.string().optional().describe('Category of the merchant (e.g., "Dining", "Shopping").'),
   isNewPayee: z.boolean().describe('Is this a new payee for the user?'),
   transactionHour: z.number().int().min(0).max(23).describe('The hour of the day when the transaction is made (0-23).'),
-  deviceChange: z.boolean().describe('Is the transaction from a new device?'),
+  deviceChange: z.boolean().describe('Is the transaction from a new mobile device?'),
   payeeIdentifier: z.string().describe('The UPI ID or mobile number of the payee.'),
 });
 
