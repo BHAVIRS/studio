@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AtSign, QrCode, Smartphone, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart } from 'lucide-react';
+import jsQR from 'jsqr';
+import { AtSign, QrCode, Smartphone, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart, Video, VideoOff } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PaymentRiskInputSchema } from '@/ai/flows/schemas';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertTitle, AlertDescription } from './ui/alert';
 
 const formSchema = PaymentRiskInputSchema.omit({ 
     transactionHour: true,
@@ -35,6 +38,10 @@ interface PaymentFormProps {
 
 export default function PaymentForm({ onSubmit }: PaymentFormProps) {
   const [activeTab, setActiveTab] = useState<'UPI ID' | 'Mobile Number' | 'QR Code'>('UPI ID');
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { toast } = useToast();
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(formSchema),
@@ -46,14 +53,115 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     },
   });
 
+  const stopCamera = useCallback(() => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
   const handleTabChange = (value: string) => {
     const newTab = value as 'UPI ID' | 'Mobile Number' | 'QR Code';
     setActiveTab(newTab);
     form.setValue('paymentMethod', newTab);
     form.setValue('payeeIdentifier', '');
     form.clearErrors('payeeIdentifier');
+
+    if (newTab !== 'QR Code') {
+      stopCamera();
+    }
   };
   
+  useEffect(() => {
+    if (activeTab === 'QR Code') {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings.',
+          });
+        }
+      };
+      getCameraPermission();
+    } else {
+        stopCamera();
+    }
+
+    // Cleanup function to stop camera when component unmounts or tab changes
+    return () => {
+      stopCamera();
+    };
+  }, [activeTab, toast, stopCamera]);
+  
+  useEffect(() => {
+    let animationFrameId: number;
+    const tick = () => {
+      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          canvas.height = video.videoHeight;
+          canvas.width = video.videoWidth;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'dontInvert',
+          });
+          if (code) {
+             try {
+                const url = new URL(code.data);
+                if (url.protocol === "upi:") {
+                    const payeeId = url.searchParams.get('pa');
+                    if(payeeId) {
+                        form.setValue('payeeIdentifier', payeeId);
+                        toast({
+                            title: 'QR Code Scanned!',
+                            description: `Payee: ${payeeId}`,
+                        });
+                        stopCamera();
+                        setActiveTab('UPI ID'); 
+                        form.setValue('paymentMethod', 'UPI ID');
+                    } else {
+                        throw new Error('No payee address found in QR code.');
+                    }
+                } else {
+                    throw new Error('Not a valid UPI QR code.');
+                }
+             } catch (e) {
+                 console.error("QR Scan Error:", e);
+                 toast({
+                    title: 'Invalid QR Code',
+                    description: 'Could not extract a valid UPI ID. Please try again.',
+                    variant: 'destructive'
+                 });
+             }
+          }
+        }
+      }
+      animationFrameId = requestAnimationFrame(tick);
+    };
+
+    if (activeTab === 'QR Code' && hasCameraPermission) {
+      animationFrameId = requestAnimationFrame(tick);
+    }
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [activeTab, hasCameraPermission, form, toast, stopCamera]);
+
+
   const placeholderText = {
       "UPI ID": "e.g., username@bank",
       "Mobile Number": "e.g., 9876543210",
@@ -89,11 +197,36 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
               <TabsContent value="Mobile Number" className="mt-4" />
 
               <TabsContent value="QR Code" className="mt-6 text-center space-y-4 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg bg-muted/30">
-                      <QrCode className="h-16 w-16 mb-4" />
-                      <p>QR code scanning is coming soon.</p>
-                      <p className="text-sm">Please use UPI ID or Mobile Number.</p>
-                  </div>
+                <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
+                  <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                  <canvas ref={canvasRef} className="hidden" />
+                  {hasCameraPermission === false && (
+                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 p-4">
+                        <VideoOff className="h-12 w-12 text-white mb-4"/>
+                        <p className="text-white font-semibold">Camera Access Denied</p>
+                        <p className="text-white/80 text-sm">Please enable camera permissions.</p>
+                    </div>
+                  )}
+                   {hasCameraPermission === true && (
+                     <div className="absolute inset-0 border-4 border-white/50 border-dashed rounded-lg" style={{
+                       maskImage: 'radial-gradient(circle at center, transparent 60%, black 61%)'
+                     }}></div>
+                   )}
+                </div>
+                {hasCameraPermission === null && (
+                    <div className="flex items-center justify-center text-sm text-muted-foreground">
+                        <Video className="h-4 w-4 mr-2 animate-pulse" />
+                        Requesting camera access...
+                    </div>
+                )}
+                 {hasCameraÃ‚Â Permission === false && (
+                    <Alert variant="destructive">
+                        <AlertTitle>Camera Access Required</AlertTitle>
+                        <AlertDescription>
+                          Please allow camera access to use this feature.
+                        </AlertDescription>
+                    </Alert>
+                )}
               </TabsContent>
             </Tabs>
             
