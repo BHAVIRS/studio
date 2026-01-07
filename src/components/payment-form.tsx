@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -86,14 +85,23 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
               const url = new URL(code.data);
               if (url.protocol === "upi:") {
                   const payeeId = url.searchParams.get('pa');
+                  const payeeName = url.searchParams.get('pn');
+                  const amount = url.searchParams.get('am');
+
                   if(payeeId) {
-                      form.setValue('payeeIdentifier', payeeId, { shouldValidate: true });
+                      stopCamera();
                       toast({
                           title: 'QR Code Scanned!',
-                          description: `Payee: ${payeeId}`,
+                          description: `Payee: ${payeeName || payeeId}`,
                       });
-                      stopCamera();
-                      handleTabChange('UPI ID'); // Switch tab after successful scan
+                      
+                      // Switch tab and set values
+                      handleTabChange('UPI ID');
+                      form.setValue('payeeIdentifier', payeeId, { shouldValidate: true });
+                      if(amount) {
+                         form.setValue('amount', parseFloat(amount), { shouldValidate: true });
+                      }
+                      
                       return; // Stop scanning
                   } else {
                       throw new Error('No payee address found in QR code.');
@@ -300,7 +308,7 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
               )}
             />
 
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={form.formState.isSubmitting || (activeTab === 'QR Code' && !form.getValues('payeeIdentifier'))}>
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={form.formState.isSubmitting}>
               Proceed
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
@@ -310,5 +318,3 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
     </Card>
   );
 }
-
-    
