@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PaymentRiskOutput, PaymentRiskInput } from "@/ai/flows/payment-risk-assessment";
+import type { PaymentRiskOutput, PaymentRiskInput } from "@/ai/flows/schemas";
 import PaymentForm from "@/components/payment-form";
 import RiskAssessment from "@/components/risk-assessment";
 import { assessPaymentRiskAction } from "@/app/actions";
@@ -17,9 +17,15 @@ export default function Home() {
 
   const handleFormSubmit = async (data: PaymentRiskInput) => {
     setStep("loading");
-    setFormData(data);
+    
+    const augmentedData = {
+      ...data,
+      transactionHour: new Date().getHours(),
+    };
+    setFormData(augmentedData);
+    
     try {
-      const result = await assessPaymentRiskAction(data);
+      const result = await assessPaymentRiskAction(augmentedData);
       if (result) {
         setRiskData(result);
         setStep("assessment");

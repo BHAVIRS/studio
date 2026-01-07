@@ -4,27 +4,11 @@
  * @fileOverview Explains the risk factors contributing to a risk score.
  *
  * - explainRiskFactors - A function that takes a risk score and payment details and returns an explanation of the risk factors.
- * - ExplainRiskFactorsInput - The input type for the explainRiskFactors function.
- * - ExplainRiskFactorsOutput - The return type for the explainRiskFactors function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ExplainRiskFactorsInputSchema, ExplainRiskFactorsOutputSchema, type ExplainRiskFactorsInput, type ExplainRiskFactorsOutput } from './schemas';
 
-const ExplainRiskFactorsInputSchema = z.object({
-  riskScore: z.number().describe('The risk score to explain.'),
-  paymentDetails: z
-    .string()
-    .describe('Details about the payment, such as payee and amount.'),
-});
-export type ExplainRiskFactorsInput = z.infer<typeof ExplainRiskFactorsInputSchema>;
-
-const ExplainRiskFactorsOutputSchema = z.object({
-  explanation: z
-    .string()
-    .describe('An explanation of the factors contributing to the risk score.'),
-});
-export type ExplainRiskFactorsOutput = z.infer<typeof ExplainRiskFactorsOutputSchema>;
 
 export async function explainRiskFactors(
   input: ExplainRiskFactorsInput

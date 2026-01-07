@@ -1,7 +1,8 @@
 "use server";
 
-import { assessPaymentRisk, PaymentRiskInput, PaymentRiskOutput } from "@/ai/flows/payment-risk-assessment";
-import { explainRiskFactors, ExplainRiskFactorsOutput } from "@/ai/flows/explain-risk-factors";
+import { assessPaymentRisk } from "@/ai/flows/payment-risk-assessment";
+import { explainRiskFactors } from "@/ai/flows/explain-risk-factors";
+import type { PaymentRiskInput, PaymentRiskOutput, ExplainRiskFactorsOutput } from "@/ai/flows/schemas";
 
 export async function assessPaymentRiskAction(input: PaymentRiskInput): Promise<PaymentRiskOutput> {
   "use server";

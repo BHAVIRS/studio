@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from 'react';
-import { PaymentRiskOutput, PaymentRiskInput } from "@/ai/flows/payment-risk-assessment";
+import type { PaymentRiskOutput, PaymentRiskInput } from "@/ai/flows/schemas";
 import { getRiskExplanationAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, CheckCircle, Info, Loader2, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
+import { ArrowLeft, Info, Loader2, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
 import RiskScoreGauge from './risk-score-gauge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ToastAction } from './ui/toast';
 
 interface RiskAssessmentProps {
   data: PaymentRiskOutput;
@@ -126,7 +127,7 @@ export default function RiskAssessment({ data, formData, onBack }: RiskAssessmen
 
       </CardContent>
       <CardFooter>
-        <Button onClick={handlePayNow} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6">
+        <Button onClick={handlePayNow} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-base font-bold py-6" disabled={data.riskScore > 75}>
             Pay ₹{formData.amount} Now
         </Button>
       </CardFooter>
