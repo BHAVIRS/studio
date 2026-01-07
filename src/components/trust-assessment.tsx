@@ -51,27 +51,36 @@ export default function TrustAssessment({ data, formData, onBack }: TrustAssessm
   const handleUpiAppSelect = (appName: string) => {
     setIsUpiDialogOpen(false);
     
-    let payeeVpa = formData.payeeIdentifier;
-    if (formData.paymentMethod === 'Mobile Number') {
-      // For mobile numbers, create a common VPA format.
-      // Note: This assumes a generic '@upi' handler, which works for many but not all cases.
-      // A more robust solution might involve a service to look up the correct VPA.
-      payeeVpa = `${formData.payeeIdentifier}@upi`;
+    const amount = formData.amount;
+    const payeeIdentifier = formData.payeeIdentifier;
+    const transactionNote = 'Payment via GoSafe App';
+
+    let upiUrl = '';
+
+    if (formData.paymentMethod === 'UPI ID') {
+      upiUrl = `upi://pay?pa=${encodeURIComponent(payeeIdentifier)}&pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
+    } else if (formData.paymentMethod === 'Mobile Number') {
+      // For mobile numbers, some apps use the 'pn' field for the number.
+      // We will also pass a generic merchant code as some apps require it.
+      upiUrl = `upi://pay?pn=${encodeURIComponent(payeeIdentifier)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}&mc=0000`;
     }
 
-    const amount = formData.amount;
-    const payeeName = formData.payeeIdentifier; 
-    const transactionNote = 'Payment via GoSafe App';
-    
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(payeeVpa)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(transactionNote)}`;
 
     toast({
       title: `Redirecting to ${appName}...`,
       description: "You will be redirected to complete your payment.",
     });
 
-    // Redirect to the UPI app
-    window.location.href = upiUrl;
+    if (upiUrl) {
+      // Redirect to the UPI app
+      window.location.href = upiUrl;
+    } else {
+       toast({
+          title: "Payment Error",
+          description: "Could not construct payment link for the selected method.",
+          variant: 'destructive'
+       })
+    }
   }
   
   const TrustIndicator = () => {
