@@ -15,12 +15,16 @@ export default function Home() {
   const [formData, setFormData] = useState<PaymentRiskInput | null>(null);
   const { toast } = useToast();
 
-  const handleFormSubmit = async (data: PaymentRiskInput) => {
+  const handleFormSubmit = async (data: Omit<PaymentRiskInput, 'isNewPayee' | 'deviceChange' | 'transactionHour'>) => {
     setStep("loading");
     
-    const augmentedData = {
+    // In a real app, you would determine these values based on user history and device data.
+    // For this prototype, we'll use default values.
+    const augmentedData: PaymentRiskInput = {
       ...data,
       transactionHour: new Date().getHours(),
+      isNewPayee: true, // Defaulting to true as we don't have payment history
+      deviceChange: false, // Defaulting to false as we don't have device history
     };
     setFormData(augmentedData);
     

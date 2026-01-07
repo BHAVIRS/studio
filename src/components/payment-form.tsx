@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AtSign, QrCode, Smartphone, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart, UserPlus, Repeat } from 'lucide-react';
+import { AtSign, QrCode, Smartphone, ArrowRight, IndianRupee, ShieldCheck, ShoppingCart } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -19,10 +19,13 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PaymentRiskInputSchema } from '@/ai/flows/schemas';
-import { Switch } from './ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
-const formSchema = PaymentRiskInputSchema.omit({ transactionHour: true });
+const formSchema = PaymentRiskInputSchema.omit({ 
+    transactionHour: true,
+    isNewPayee: true,
+    deviceChange: true,
+});
 
 type PaymentFormValues = z.infer<typeof formSchema>;
 
@@ -40,8 +43,6 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
       amount: undefined,
       payeeIdentifier: '',
       merchantCategory: "Miscellaneous",
-      isNewPayee: true,
-      deviceChange: false,
     },
   });
 
@@ -139,43 +140,6 @@ export default function PaymentForm({ onSubmit }: PaymentFormProps) {
                 </FormItem>
               )}
             />
-
-            <div className="grid grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="isNewPayee"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                            <FormLabel className="flex items-center gap-2"><UserPlus/> New Payee</FormLabel>
-                        </div>
-                        <FormControl>
-                            <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            />
-                        </FormControl>
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="deviceChange"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                            <FormLabel className="flex items-center gap-2"><Repeat/> New Device</FormLabel>
-                        </div>
-                        <FormControl>
-                            <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            />
-                        </FormControl>
-                        </FormItem>
-                    )}
-                />
-            </div>
             
             <FormField
               control={form.control}
