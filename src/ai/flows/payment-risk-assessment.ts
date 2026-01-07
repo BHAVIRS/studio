@@ -35,11 +35,24 @@ const paymentRiskPrompt = ai.definePrompt({
   output: {schema: PaymentRiskOutputSchema},
   prompt: `You are a payment risk assessment expert. Given the details of a payment transaction, you will assess the risk associated with it and provide a risk score, contributing factors, and a recommendation to the user.
 
+Analyze the provided transaction details and learn from the examples of legit and fraud transactions to determine a risk score from 0 (low risk) to 100 (high risk).
+
+**Legit Transactions Examples:**
+- Payment Method: UPI ID, Amount: 500, Payee: trustedshop@okhdfcbank -> Low risk score. Regular purchase.
+- Payment Method: Mobile Number, Amount: 2000, Payee: 9876543210 -> Low risk. P2P transfer to a known contact.
+- Payment Method: QR Code, Amount: 150, Payee: merchant-qr@paytm -> Low risk. Small payment at a physical store.
+
+**Fraud Transactions Examples:**
+- Payment Method: UPI ID, Amount: 50000, Payee: unknown-user@randombank -> High risk score. High amount to an unknown UPI ID. Factor: High transaction amount, unfamiliar payee.
+- Payment Method: Mobile Number, Amount: 10000, Payee: 1234567890 -> High risk. Unusual time for such a large P2P transfer. Factor: High amount, unusual time of day (if applicable).
+- Payment Method: UPI ID, Amount: 25000, Payee: urgent-payment@newbank -> High risk. Payee ID contains suspicious keywords like 'urgent'. Factor: Suspicious payee identifier.
+
+**Transaction to Assess:**
 Payment Method: {{{paymentMethod}}}
 Amount: {{{amount}}}
 Payee Identifier: {{{payeeIdentifier}}}
 
-Consider factors such as the payment method, amount, and payee identifier to determine the risk. High amounts or unusual payment patterns should be considered risky.  The riskScore should be between 0 and 100.
+Consider factors such as the payment method, amount, payee identifier, and patterns from the examples to determine the risk. High amounts or unusual payment patterns should be considered risky.
 
 Format your response as a JSON object.
 `,
